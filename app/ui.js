@@ -36,19 +36,37 @@
     const preguntas = Sesiones.banco();
     if (tipo === PASO.simulacro) return Sesiones.simulacro(preguntas);
     if (tipo === PASO.errores) return Sesiones.falladas(preguntas, Progreso.leer());
-    return Sesiones.estudio(preguntas, Progreso.leer());
+    const progreso = Progreso.leer();
+    return Sesiones.estudio(preguntas, progreso, Rutina.hastaPagina(progreso));
   }
   const iniciar = (tipo) => empezar(sesionDe(tipo), tipo);
 
+  // Las páginas van como imagen: en el teléfono el PDF no abre en la página pedida.
+  function leerPaginas({ desde, hasta }) {
+    const paginas = Array.from({ length: hasta - desde + 1 }, (_, i) => desde + i);
+    const hoja = (pagina) => {
+      const imagen = el("img", {
+        src: `${CARPETA_PAGINAS}/p-${String(pagina).padStart(3, "0")}.jpg`,
+        alt: `Página ${pagina} del libro`,
+        className: "pagina",
+      });
+      imagen.onerror = () => imagen.replaceWith(enlaceLibro(pagina, `Abrir la página ${pagina} en el PDF`));
+      return imagen;
+    };
+    const listo = () => {
+      Progreso.anotarLectura(desde, hasta);
+      inicio();
+    };
+    pintar(
+      el("header", { className: "fila" }, boton("← Salir", inicio, "chico"),
+        el("span", { className: "tenue" }, `Leer ${textoPaginas({ desde, hasta })}`)),
+      ...paginas.map(hoja),
+      el("div", { className: "acciones" }, boton("Ya leí, seguir", listo, "principal")));
+  }
+
   function accionDeHoy(lectura, pendiente) {
     if (lectura && !lectura.hecha) {
-      const abrir = enlaceLibro(lectura.desde, `Abrir el libro en la página ${lectura.desde}`);
-      abrir.className = "boton principal";
-      const listo = () => {
-        Progreso.anotarLectura(lectura.desde, lectura.hasta);
-        inicio();
-      };
-      return [abrir, boton("Ya leí, seguir", listo)];
+      return [boton(`Empezar: leer ${textoPaginas(lectura)}`, () => leerPaginas(lectura), "principal")];
     }
     if (pendiente) return [boton(`Empezar: ${NOMBRE_PASO[pendiente.tipo]}`, () => iniciar(pendiente.tipo), "principal")];
     const manana = lectura ? ` La próxima lectura parte en la página ${lectura.hasta + 1}.` : "";
@@ -56,15 +74,42 @@
   }
 
   function tarjetaHoy(preguntas, progreso) {
-    const { lectura, sesiones, diaLibre } = Rutina.deHoy(preguntas, progreso, Date.now());
+    const { lectura, sesiones, diaLibre, proximo } = Rutina.deHoy(preguntas, progreso, Date.now());
     const paso = (texto, hecho) => el("li", { className: hecho ? "texto-bien" : "" }, hecho ? `✓ ${texto}` : texto);
-    return el("section", { className: "tarjeta" },
-      el("h2", {}, "Hoy toca"),
-      diaLibre && el("p", { className: "tenue" }, "Fin de semana: es libre. Si quieres, puedes adelantar."),
+    const rutina = [
       el("ol", {},
         lectura && paso(`Leer ${textoPaginas(lectura)}`, lectura.hecha),
         ...sesiones.map(({ tipo, hecha }) => paso(NOMBRE_PASO[tipo], hecha))),
-      el("div", { className: "acciones" }, ...accionDeHoy(lectura, sesiones.find((s) => !s.hecha))));
+      el("div", { className: "acciones" }, ...accionDeHoy(lectura, sesiones.find((s) => !s.hecha))),
+    ];
+    return el("section", { className: "tarjeta" },
+      el("h2", {}, "Hoy toca"),
+      ...(diaLibre
+        ? [el("p", {}, `Hoy no toca licencia. La próxima es el ${proximo}.`),
+          el("details", {}, el("summary", {}, "Adelantar igual"), ...rutina)]
+        : rutina));
+  }
+
+  function descargarCopia() {
+    const url = URL.createObjectURL(new Blob([Progreso.copia()], { type: "application/json" }));
+    el("a", { href: url, download: "avance-licencia.json" }).click();
+    URL.revokeObjectURL(url);
+  }
+
+  function restaurarCopia() {
+    const selector = el("input", { type: "file", accept: "application/json" });
+    selector.onchange = async () => {
+      try {
+        const texto = await selector.files[0].text();
+        if (!window.confirm("Esto reemplaza el avance de este navegador. ¿Seguir?")) return;
+        Progreso.restaurar(texto);
+        inicio();
+      } catch (error) {
+        registrarError("restaurar copia", error);
+        window.alert("Ese archivo no es una copia de tu avance.");
+      }
+    };
+    selector.click();
   }
 
   function inicio() {
@@ -104,6 +149,9 @@
           boton(NOMBRE_PASO[PASO.simulacro], () => iniciar(PASO.simulacro))),
         el("p", { className: "tenue" }, `Una pregunta queda dominada al acertarla ${NIVEL_DOMINADA} veces en días distintos.`),
         el("ul", { className: "capitulos" }, ...capitulos),
+        el("div", { className: "acciones" },
+          boton("Guardar una copia de mi avance", descargarCopia),
+          boton("Restaurar una copia", restaurarCopia)),
         boton("Borrar mi progreso", () => {
           if (window.confirm("¿Borrar todo el progreso?")) { Progreso.borrar(); inicio(); }
         }, "chico")));
@@ -213,5 +261,7 @@
 
   const temaGuardado = localStorage.getItem(CLAVE_TEMA);
   if (temaGuardado) document.documentElement.dataset.theme = temaGuardado;
+  // Pide que el navegador no borre el avance por falta de espacio o de uso.
+  navigator.storage?.persist?.().catch((error) => registrarError("persistir avance", error));
   inicio();
 })();

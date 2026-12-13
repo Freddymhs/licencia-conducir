@@ -28,6 +28,8 @@ jobs:
         run: node test-banco.js
       - name: Revisar sintaxis
         run: for archivo in app/*.js; do node --check "$archivo"; done
+      - name: Generar las páginas del libro como imagen
+        run: mkdir paginas && pdftoppm -jpeg -r 90 -f 6 -l 170 material/*.pdf paginas/p
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

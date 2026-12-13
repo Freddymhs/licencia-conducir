@@ -7,12 +7,22 @@ const Progreso = (() => {
   const vacio = () => ({ preguntas: {}, simulacros: [], paginaPorLeer: LECTURA.primeraPagina, dia: diaVacio("") });
   const fechaLocal = (ahora) => new Date(ahora).toLocaleDateString("sv-SE");
 
+  // Si el avance no se puede leer, se conserva tal cual antes de que una respuesta nueva lo pise.
+  function apartarDanado() {
+    try {
+      localStorage.setItem(`${CLAVE_PROGRESO}_danado`, localStorage.getItem(CLAVE_PROGRESO));
+    } catch (error) {
+      registrarError("apartar progreso dañado", error);
+    }
+  }
+
   function leer() {
     try {
       const crudo = localStorage.getItem(CLAVE_PROGRESO);
       return crudo ? { ...vacio(), ...JSON.parse(crudo) } : vacio();
     } catch (error) {
       registrarError("leer progreso", error);
+      apartarDanado();
       return vacio();
     }
   }
@@ -22,6 +32,7 @@ const Progreso = (() => {
       localStorage.setItem(CLAVE_PROGRESO, JSON.stringify(progreso));
     } catch (error) {
       registrarError("guardar progreso", error);
+      window.alert("No se pudo guardar tu avance en este navegador.");
     }
   }
 
@@ -30,7 +41,9 @@ const Progreso = (() => {
     if (!acerto) return { nivel: 0, toca: ahora, fallos: anterior.fallos + 1 };
     if (ahora < anterior.toca) return anterior;
     const nivel = Math.min(anterior.nivel + 1, NIVEL_DOMINADA);
-    return { ...anterior, nivel, toca: ahora + ESPERA_DIAS[nivel] * UN_DIA_MS };
+    // Desde el inicio del día: estudiar unos minutos antes que la vez pasada no debe atrasar el repaso.
+    const inicioDelDia = new Date(ahora).setHours(0, 0, 0, 0);
+    return { ...anterior, nivel, toca: inicioDelDia + ESPERA_DIAS[nivel] * UN_DIA_MS };
   }
 
   function responder(id, acerto) {
@@ -63,5 +76,13 @@ const Progreso = (() => {
 
   const borrar = () => guardar(vacio());
 
-  return { leer, responder, anotarSimulacro, delDia, anotarLectura, anotarSesion, borrar, siguienteEstado };
+  const copia = () => JSON.stringify(leer());
+
+  function restaurar(texto) {
+    const datos = JSON.parse(texto);
+    if (!datos || typeof datos.preguntas !== "object") throw new Error("no es una copia del avance");
+    guardar({ ...vacio(), ...datos });
+  }
+
+  return { leer, responder, anotarSimulacro, delDia, anotarLectura, anotarSesion, borrar, copia, restaurar, siguienteEstado };
 })();

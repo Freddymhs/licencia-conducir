@@ -31,9 +31,12 @@ const Sesiones = (() => {
   const pendientes = (preguntas, progreso) => porRepasar(preguntas, progreso).length;
 
   // Primero lo que toca repasar; después preguntas nuevas, en el orden del libro.
-  function estudio(preguntas, progreso) {
+  // `hastaPagina` evita preguntar como nuevo algo que todavía no se leyó.
+  function estudio(preguntas, progreso, hastaPagina = Infinity) {
     const repasos = mezclar(porRepasar(preguntas, progreso));
-    const nuevas = preguntas.filter((p) => !progreso.preguntas[p.id]).sort((a, b) => a.pagina - b.pagina);
+    const nuevas = preguntas
+      .filter((p) => !progreso.preguntas[p.id] && p.pagina <= hastaPagina)
+      .sort((a, b) => a.pagina - b.pagina);
     const elegidas = repasos.slice(0, REPASOS_POR_SESION);
     const conNuevas = [...elegidas, ...nuevas.slice(0, TAMANO_SESION - elegidas.length)];
     const faltan = TAMANO_SESION - conNuevas.length;

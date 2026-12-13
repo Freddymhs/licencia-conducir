@@ -19,18 +19,29 @@ const Rutina = (() => {
     return { desde, hasta, hecha: false };
   }
 
+  const hastaPagina = ({ paginaPorLeer }) =>
+    (paginaPorLeer > LECTURA.ultimaPagina ? Infinity : paginaPorLeer - 1);
+
+  function proximoDia(diaSemana) {
+    const siguiente = DIAS_DE_ESTUDIO.find((d) => d > diaSemana) ?? DIAS_DE_ESTUDIO[0];
+    return NOMBRE_DIA[siguiente];
+  }
+
   function deHoy(preguntas, progreso, ahora) {
     const dia = Progreso.delDia(progreso, ahora);
     const diaSemana = new Date(ahora).getDay();
     const hechas = [...dia.sesiones];
-    const sinPreguntas = !Sesiones.estudio(preguntas, progreso).length;
+    const leer = lectura(progreso, dia);
+    // Antes de leer lo de hoy no se sabe cuántas preguntas habrá: no se da nada por hecho.
+    const sinPreguntas = !(leer && !leer.hecha) && !Sesiones.estudio(preguntas, progreso, hastaPagina(progreso)).length;
     const sesiones = tiposDelDia(preguntas, progreso, diaSemana).map((tipo) => {
       const posicion = hechas.indexOf(tipo);
       if (posicion >= 0) hechas.splice(posicion, 1);
       return { tipo, hecha: posicion >= 0 || (tipo === PASO.estudio && sinPreguntas) };
     });
-    return { lectura: lectura(progreso, dia), sesiones, diaLibre: DIAS_LIBRES.includes(diaSemana) };
+    const diaLibre = !DIAS_DE_ESTUDIO.includes(diaSemana);
+    return { lectura: leer, sesiones, diaLibre, proximo: proximoDia(diaSemana) };
   }
 
-  return { deHoy };
+  return { deHoy, hastaPagina };
 })();

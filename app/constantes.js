@@ -30,10 +30,12 @@ const CLAVE_TEMA = "licencia_b_tema";
 // Rutina diaria de la tarjeta «Hoy toca». Las páginas del PDF coinciden con las impresas.
 const LECTURA = { primeraPagina: 6, ultimaPagina: 170, paginasPorDia: 2 };
 const DIA_DE_REPASO = 5; // viernes, según Date.getDay()
-const DIAS_LIBRES = [0, 6];
+const DIAS_DE_ESTUDIO = [1, 3, 5]; // lunes, miércoles y viernes; martes y jueves son de estudio rotativo
+const NOMBRE_DIA = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+const CARPETA_PAGINAS = "paginas"; // imágenes del libro, las genera la publicación
 const PASO = { estudio: "estudio", errores: "errores", simulacro: "simulacro" };
 const NOMBRE_PASO = {
-  [PASO.estudio]: `Preguntas (${TAMANO_SESION})`,
+  [PASO.estudio]: "Preguntas",
   [PASO.errores]: "Repasar mis errores",
   [PASO.simulacro]: `Simulacro de examen (${EXAMEN.preguntas} preguntas)`,
 };
