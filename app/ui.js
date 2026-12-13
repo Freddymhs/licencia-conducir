@@ -30,6 +30,43 @@
     return el("div", { className: "barra" }, el("span", { style: `width:${porcentaje(valor, total)}%` }));
   }
 
+  const textoPaginas = ({ desde, hasta }) => (desde === hasta ? `la página ${desde}` : `las páginas ${desde} y ${hasta}`);
+
+  function sesionDe(tipo) {
+    const preguntas = Sesiones.banco();
+    if (tipo === PASO.simulacro) return Sesiones.simulacro(preguntas);
+    if (tipo === PASO.errores) return Sesiones.falladas(preguntas, Progreso.leer());
+    return Sesiones.estudio(preguntas, Progreso.leer());
+  }
+  const iniciar = (tipo) => empezar(sesionDe(tipo), tipo);
+
+  function accionDeHoy(lectura, pendiente) {
+    if (lectura && !lectura.hecha) {
+      const abrir = enlaceLibro(lectura.desde, `Abrir el libro en la página ${lectura.desde}`);
+      abrir.className = "boton principal";
+      const listo = () => {
+        Progreso.anotarLectura(lectura.desde, lectura.hasta);
+        inicio();
+      };
+      return [abrir, boton("Ya leí, seguir", listo)];
+    }
+    if (pendiente) return [boton(`Empezar: ${NOMBRE_PASO[pendiente.tipo]}`, () => iniciar(pendiente.tipo), "principal")];
+    const manana = lectura ? ` La próxima lectura parte en la página ${lectura.hasta + 1}.` : "";
+    return [el("p", { className: "texto-bien" }, `Listo por hoy.${manana}`)];
+  }
+
+  function tarjetaHoy(preguntas, progreso) {
+    const { lectura, sesiones, diaLibre } = Rutina.deHoy(preguntas, progreso, Date.now());
+    const paso = (texto, hecho) => el("li", { className: hecho ? "texto-bien" : "" }, hecho ? `✓ ${texto}` : texto);
+    return el("section", { className: "tarjeta" },
+      el("h2", {}, "Hoy toca"),
+      diaLibre && el("p", { className: "tenue" }, "Fin de semana: es libre. Si quieres, puedes adelantar."),
+      el("ol", {},
+        lectura && paso(`Leer ${textoPaginas(lectura)}`, lectura.hecha),
+        ...sesiones.map(({ tipo, hecha }) => paso(NOMBRE_PASO[tipo], hecha))),
+      el("div", { className: "acciones" }, ...accionDeHoy(lectura, sesiones.find((s) => !s.hecha))));
+  }
+
   function inicio() {
     sesion.actual = null;
     const preguntas = Sesiones.banco();
@@ -58,23 +95,28 @@
         barra(dominadas, total),
         el("p", { className: "tenue" }, `${dominadas} de ${total} dominadas · ${vistas} vistas · ${Sesiones.pendientes(preguntas, progreso)} para repasar hoy`),
         el("p", { className: "tenue" }, `Simulacros: ${progreso.simulacros.length} · aprobados ${aprobados} · con ${EXAMEN.puntosMaximo}/${EXAMEN.puntosMaximo}: ${perfectos}`)),
-      el("section", { className: "acciones" },
-        boton("Estudiar ahora", () => empezar(Sesiones.estudio(preguntas, Progreso.leer())), "principal"),
-        boton("Repasar mis errores", () => empezar(Sesiones.falladas(preguntas, Progreso.leer()))),
-        boton(`Simulacro de examen (${EXAMEN.preguntas} preguntas)`, () => empezar(Sesiones.simulacro(preguntas), true))),
-      el("p", { className: "tenue" }, `Una pregunta queda dominada al acertarla ${NIVEL_DOMINADA} veces en días distintos.`),
-      el("ul", { className: "capitulos" }, ...capitulos),
-      boton("Borrar mi progreso", () => {
-        if (window.confirm("¿Borrar todo el progreso?")) { Progreso.borrar(); inicio(); }
-      }, "chico"));
+      tarjetaHoy(preguntas, progreso),
+      el("details", {},
+        el("summary", {}, "Capítulos y otras opciones"),
+        el("section", { className: "acciones" },
+          boton("Estudiar ahora", () => iniciar(PASO.estudio)),
+          boton("Repasar mis errores", () => iniciar(PASO.errores)),
+          boton(NOMBRE_PASO[PASO.simulacro], () => iniciar(PASO.simulacro))),
+        el("p", { className: "tenue" }, `Una pregunta queda dominada al acertarla ${NIVEL_DOMINADA} veces en días distintos.`),
+        el("ul", { className: "capitulos" }, ...capitulos),
+        boton("Borrar mi progreso", () => {
+          if (window.confirm("¿Borrar todo el progreso?")) { Progreso.borrar(); inicio(); }
+        }, "chico")));
   }
 
-  function empezar(preguntas, esSimulacro = false) {
+  // `tipo` marca la sesión para «Hoy toca»; practicar un capítulo suelto no cuenta.
+  function empezar(preguntas, tipo = null) {
+    const esSimulacro = tipo === PASO.simulacro;
     if (!preguntas.length) {
       window.alert("No hay preguntas pendientes en este modo por ahora.");
       return;
     }
-    sesion.actual = { cola: preguntas, indice: 0, esSimulacro, respuestas: [], inicio: Date.now() };
+    sesion.actual = { cola: preguntas, indice: 0, tipo, esSimulacro, respuestas: [], inicio: Date.now() };
     preguntar();
   }
 
@@ -142,7 +184,8 @@
   }
 
   function terminar() {
-    const { respuestas, esSimulacro, inicio: desde } = sesion.actual;
+    const { respuestas, tipo, esSimulacro, inicio: desde } = sesion.actual;
+    if (tipo) Progreso.anotarSesion(tipo);
     const errores = respuestas.filter((r) => !r.acerto);
     const puntos = respuestas.filter((r) => r.acerto).reduce((suma, r) => suma + (r.pregunta.puntos || 1), 0);
     if (esSimulacro) Progreso.anotarSimulacro(puntos);

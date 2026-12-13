@@ -26,3 +26,14 @@ const TAMANO_SESION = 20;
 const REPASOS_POR_SESION = 12;
 const CLAVE_PROGRESO = "licencia_b_progreso_v1";
 const CLAVE_TEMA = "licencia_b_tema";
+
+// Rutina diaria de la tarjeta «Hoy toca». Las páginas del PDF coinciden con las impresas.
+const LECTURA = { primeraPagina: 6, ultimaPagina: 170, paginasPorDia: 2 };
+const DIA_DE_REPASO = 5; // viernes, según Date.getDay()
+const DIAS_LIBRES = [0, 6];
+const PASO = { estudio: "estudio", errores: "errores", simulacro: "simulacro" };
+const NOMBRE_PASO = {
+  [PASO.estudio]: `Preguntas (${TAMANO_SESION})`,
+  [PASO.errores]: "Repasar mis errores",
+  [PASO.simulacro]: `Simulacro de examen (${EXAMEN.preguntas} preguntas)`,
+};

@@ -25,6 +25,9 @@ a { color: var(--acento); }
 button { font: inherit; color: inherit; background: var(--superficie); border: 1px solid var(--borde); border-radius: 10px; padding: 12px 14px; cursor: pointer; }
 button:disabled { cursor: default; }
 button.principal { background: var(--acento); border-color: var(--acento); color: #fff; font-weight: 600; }
+a.boton { display: block; text-align: center; text-decoration: none; border-radius: 10px; padding: 12px 14px; }
+a.boton.principal { background: var(--acento); color: #fff; font-weight: 600; }
+summary { cursor: pointer; padding: 8px 0; }
 button.chico { padding: 6px 12px; font-size: 14px; }
 .fila { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .tarjeta, .capitulos li { background: var(--superficie); border: 1px solid var(--borde); border-radius: 12px; padding: 14px 16px; margin: 12px 0; }

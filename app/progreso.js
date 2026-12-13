@@ -3,7 +3,9 @@
 const registrarError = (contexto, error) => console.error(`[licencia] ${contexto}`, error);
 
 const Progreso = (() => {
-  const vacio = () => ({ preguntas: {}, simulacros: [] });
+  const diaVacio = (fecha) => ({ fecha, leido: null, sesiones: [] });
+  const vacio = () => ({ preguntas: {}, simulacros: [], paginaPorLeer: LECTURA.primeraPagina, dia: diaVacio("") });
+  const fechaLocal = (ahora) => new Date(ahora).toLocaleDateString("sv-SE");
 
   function leer() {
     try {
@@ -42,7 +44,24 @@ const Progreso = (() => {
     guardar({ ...progreso, simulacros: [...progreso.simulacros, { puntos, fecha: Date.now() }] });
   }
 
+  function delDia(progreso, ahora) {
+    const fecha = fechaLocal(ahora);
+    return progreso.dia.fecha === fecha ? progreso.dia : diaVacio(fecha);
+  }
+
+  function anotarLectura(desde, hasta) {
+    const progreso = leer();
+    const dia = { ...delDia(progreso, Date.now()), leido: { desde, hasta } };
+    guardar({ ...progreso, paginaPorLeer: hasta + 1, dia });
+  }
+
+  function anotarSesion(tipo) {
+    const progreso = leer();
+    const hoy = delDia(progreso, Date.now());
+    guardar({ ...progreso, dia: { ...hoy, sesiones: [...hoy.sesiones, tipo] } });
+  }
+
   const borrar = () => guardar(vacio());
 
-  return { leer, responder, anotarSimulacro, borrar, siguienteEstado };
+  return { leer, responder, anotarSimulacro, delDia, anotarLectura, anotarSesion, borrar, siguienteEstado };
 })();
