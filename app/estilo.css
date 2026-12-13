@@ -1,0 +1,43 @@
+:root {
+  --fondo: #faf6ee; --superficie: #fff; --texto: #2a1f17; --tenue: #6b5847;
+  --borde: #e5dac4; --acento: #c45c2a; --bien: #4f7f26; --mal: #b3452a;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --fondo: #1a1410; --superficie: #2a1f17; --texto: #f5ead7; --tenue: #a89580;
+  --borde: #3a2d22; --acento: #d97742; --bien: #8bbf5a; --mal: #e0765a;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --fondo: #1a1410; --superficie: #2a1f17; --texto: #f5ead7; --tenue: #a89580;
+    --borde: #3a2d22; --acento: #d97742; --bien: #8bbf5a; --mal: #e0765a;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--fondo); color: var(--texto); font: 17px/1.5 system-ui, sans-serif; }
+main { max-width: 680px; margin: 0 auto; padding: 16px 16px 48px; }
+h1 { font-size: 22px; margin: 0; }
+h2 { font-size: 20px; line-height: 1.35; }
+h3 { font-size: 17px; }
+a { color: var(--acento); }
+button { font: inherit; color: inherit; background: var(--superficie); border: 1px solid var(--borde); border-radius: 10px; padding: 12px 14px; cursor: pointer; }
+button:disabled { cursor: default; }
+button.principal { background: var(--acento); border-color: var(--acento); color: #fff; font-weight: 600; }
+button.chico { padding: 6px 12px; font-size: 14px; }
+.fila { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.tarjeta, .capitulos li { background: var(--superficie); border: 1px solid var(--borde); border-radius: 12px; padding: 14px 16px; margin: 12px 0; }
+.grande { font-size: 30px; font-weight: 700; color: var(--acento); margin: 4px 0; }
+.tenue { color: var(--tenue); font-size: 14px; }
+.barra { height: 7px; background: var(--borde); border-radius: 4px; overflow: hidden; margin: 8px 0; }
+.barra span { display: block; height: 100%; background: var(--acento); }
+.acciones, .opciones { display: flex; flex-direction: column; gap: 8px; margin: 14px 0; }
+.opcion { text-align: left; border-width: 2px; }
+.opcion.bien { border-color: var(--bien); }
+.opcion.mal { border-color: var(--mal); }
+.texto-bien { color: var(--bien); }
+.texto-mal { color: var(--mal); }
+.capitulos { list-style: none; padding: 0; }
+.figura { display: block; max-width: 100%; max-height: 260px; margin: 0 auto; background: #fff; padding: 8px; border-radius: 8px; }
+blockquote { margin: 10px 0; padding-left: 12px; border-left: 3px solid var(--acento); color: var(--tenue); font-size: 15px; }
