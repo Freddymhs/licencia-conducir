@@ -15,8 +15,8 @@ const CAPITULOS = [
   { id: 10, nombre: "Señales y anexos", pagina: 149 },
 ];
 
-// Formato del examen teórico: mejoresconductores.conaset.cl/LicenciaClaseB/
-const EXAMEN = { preguntas: 35, dobles: 3, puntosAprobacion: 33, puntosMaximo: 38 };
+// Formato del examen teórico: mejoresconductores.conaset.cl/DudasFrecuentes/LicenciaClaseB
+const EXAMEN = { preguntas: 35, dobles: 3, puntosAprobacion: 33, puntosMaximo: 38, minutos: 45 };
 
 const UN_DIA_MS = 24 * 60 * 60 * 1000;
 // Días de espera según el nivel alcanzado. Dominar exige acertar en días distintos.
@@ -24,12 +24,16 @@ const ESPERA_DIAS = [0, 1, 3, 7];
 const NIVEL_DOMINADA = 3;
 const TAMANO_SESION = 20;
 const REPASOS_POR_SESION = 12;
+// Las señales están al final del libro: sin este cupo recién aparecen al terminar de leerlo.
+const CAPITULO_SENALES = 10;
+const SENALES_POR_SESION = 3;
 const CLAVE_PROGRESO = "licencia_b_progreso_v1";
 const CLAVE_TEMA = "licencia_b_tema";
 
 // Rutina diaria de la tarjeta «Hoy toca». Las páginas del PDF coinciden con las impresas.
 const LECTURA = { primeraPagina: 6, ultimaPagina: 170, paginasPorDia: 2 };
 const DIA_DE_REPASO = 5; // viernes, según Date.getDay()
+const DIAS_DE_LA_PRIMERA_SEMANA = 7; // el primer viernes de cada mes toca simulacro
 const DIAS_DE_ESTUDIO = [1, 3, 5]; // lunes, miércoles y viernes; martes y jueves son de estudio rotativo
 const NOMBRE_DIA = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
 const CARPETA_PAGINAS = "paginas"; // imágenes del libro, las genera la publicación

@@ -34,9 +34,9 @@
 
   function sesionDe(tipo) {
     const preguntas = Sesiones.banco();
-    if (tipo === PASO.simulacro) return Sesiones.simulacro(preguntas);
-    if (tipo === PASO.errores) return Sesiones.falladas(preguntas, Progreso.leer());
     const progreso = Progreso.leer();
+    if (tipo === PASO.simulacro) return Sesiones.simulacro(Rutina.paraSimulacro(preguntas, progreso));
+    if (tipo === PASO.errores) return Sesiones.falladas(preguntas, progreso);
     return Sesiones.estudio(preguntas, progreso, Rutina.hastaPagina(progreso));
   }
   const iniciar = (tipo) => empezar(sesionDe(tipo), tipo);
@@ -204,9 +204,10 @@
       if (original === pregunta.correcta) nodo.classList.add("bien");
       else if (original === elegida) nodo.classList.add("mal");
     }
-    // Un error vuelve al final de la sesión hasta que salga bien.
-    if (!acerto) actual.cola = [...actual.cola, pregunta];
     const cerrar = (cuentaComoAcierto) => {
+      // Un error, o un acierto adivinado, vuelve al final de la sesión hasta que salga bien.
+      if (!cuentaComoAcierto) actual.cola = [...actual.cola, pregunta];
+      actual.respuestas = [...actual.respuestas.slice(0, -1), { pregunta, elegida, acerto: cuentaComoAcierto }];
       Progreso.responder(pregunta.id, cuentaComoAcierto);
       avanzar();
     };
@@ -249,7 +250,7 @@
       explicacion(pregunta)));
     pintar(
       el("p", { className: "grande" }, titulo),
-      el("p", { className: "tenue" }, `Tiempo: ${minutos} min`),
+      el("p", { className: "tenue" }, `Tiempo: ${minutos} min${esSimulacro ? ` (el examen real da ${EXAMEN.minutos})` : ""}`),
       boton("Volver al inicio", inicio, "principal"),
       ...(revision || []));
   }

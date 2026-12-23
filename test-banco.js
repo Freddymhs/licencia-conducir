@@ -19,6 +19,32 @@ const CAMPOS = ["id", "capitulo", "tema", "enunciado", "opciones", "correcta", "
 const normalizar = (s) =>
   s.replace(/-\s*\n\s*/g, "").normalize("NFKD").toLowerCase().replace(/[^a-z0-9]/g, "");
 
+// Un distractor que solo alarga a otro deja la pregunta con 3 opciones reales.
+const MIN_PALABRAS_CLAVE = 3;
+const MIN_COINCIDENCIA = 0.8;
+const LARGO_RAIZ = 5;
+const PALABRAS_DE_RELLENO = new Set("de la el los las un una y o a en con sin por para que se tu su del al lo te es si no".split(" "));
+const NUMERO = /^([0-9]+|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|cien|mil)$/;
+
+const palabras = (s) =>
+  s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+const numeros = (s) => palabras(s).filter((w) => NUMERO.test(w)).join(" ");
+const palabrasClave = (s) =>
+  new Set(palabras(s).filter((w) => !PALABRAS_DE_RELLENO.has(w)).map((w) => w.slice(0, LARGO_RAIZ)));
+
+function repite(corta, larga) {
+  if (numeros(corta) !== numeros(larga)) return false;
+  const [menos, mas] = [palabrasClave(corta), palabrasClave(larga)];
+  if (menos.size < MIN_PALABRAS_CLAVE || menos.size >= mas.size) return false;
+  const comunes = [...menos].filter((w) => mas.has(w)).length;
+  return comunes / menos.size >= MIN_COINCIDENCIA;
+}
+
+function distractorRepetido({ opciones, correcta }) {
+  const distractores = opciones.filter((_, i) => i !== correcta);
+  return distractores.find((corta) => distractores.some((larga) => larga !== corta && repite(corta, larga)));
+}
+
 const paginas = new Map();
 function textoPagina(n) {
   if (!paginas.has(n)) {
@@ -50,6 +76,8 @@ for (const p of preguntas) {
   if (enunciados.has(clave)) falla("enunciado repetido");
   enunciados.add(clave);
   if (p.opciones.length !== OPCIONES || new Set(p.opciones.map((o) => o.trim().toLowerCase())).size !== OPCIONES) falla("deben ser 4 opciones distintas");
+  const repetido = !p.imagen && distractorRepetido(p);
+  if (repetido) falla(`dos distractores dicen lo mismo: «${repetido}»`);
   if (!Number.isInteger(p.correcta) || p.correcta < 0 || p.correcta >= OPCIONES) falla("correcta fuera de rango");
   if (!Number.isInteger(p.capitulo) || p.capitulo < 1 || p.capitulo > CAPITULOS) falla("capitulo fuera de rango");
   if (p.explicacion.length < MIN_EXPLICACION) falla("explicacion muy corta");

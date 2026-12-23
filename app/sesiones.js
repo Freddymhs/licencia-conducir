@@ -12,6 +12,9 @@ const Sesiones = (() => {
     return copia;
   }
 
+  // Se entienden mirando la figura, sin haber leído la página.
+  const esSenal = (p) => p.capitulo === CAPITULO_SENALES && Boolean(p.imagen);
+
   const estaDominada = (estado) => Boolean(estado) && estado.nivel >= NIVEL_DOMINADA;
 
   function resumen(preguntas, progreso) {
@@ -30,13 +33,13 @@ const Sesiones = (() => {
 
   const pendientes = (preguntas, progreso) => porRepasar(preguntas, progreso).length;
 
-  // Primero lo que toca repasar; después preguntas nuevas, en el orden del libro.
+  // Primero lo que toca repasar; después señales y preguntas nuevas, en el orden del libro.
   // `hastaPagina` evita preguntar como nuevo algo que todavía no se leyó.
   function estudio(preguntas, progreso, hastaPagina = Infinity) {
     const repasos = mezclar(porRepasar(preguntas, progreso));
-    const nuevas = preguntas
-      .filter((p) => !progreso.preguntas[p.id] && p.pagina <= hastaPagina)
-      .sort((a, b) => a.pagina - b.pagina);
+    const sinVer = preguntas.filter((p) => !progreso.preguntas[p.id]).sort((a, b) => a.pagina - b.pagina);
+    const senales = sinVer.filter((p) => esSenal(p) && p.pagina > hastaPagina).slice(0, SENALES_POR_SESION);
+    const nuevas = [...senales, ...sinVer.filter((p) => p.pagina <= hastaPagina)];
     const elegidas = repasos.slice(0, REPASOS_POR_SESION);
     const conNuevas = [...elegidas, ...nuevas.slice(0, TAMANO_SESION - elegidas.length)];
     const faltan = TAMANO_SESION - conNuevas.length;

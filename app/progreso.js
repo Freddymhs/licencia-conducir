@@ -80,7 +80,7 @@ const Progreso = (() => {
 
   function restaurar(texto) {
     const datos = JSON.parse(texto);
-    if (!datos || typeof datos.preguntas !== "object") throw new Error("no es una copia del avance");
+    if (!datos?.preguntas || typeof datos.preguntas !== "object") throw new Error("no es una copia del avance");
     guardar({ ...vacio(), ...datos });
   }
 

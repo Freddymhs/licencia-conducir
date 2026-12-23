@@ -2,11 +2,22 @@
 
 // Qué toca hoy: se calcula de la fecha y del avance, así no hay que recordar ninguna regla.
 const Rutina = (() => {
-  function tiposDelDia(preguntas, progreso, diaSemana) {
+  const leidas = (preguntas, progreso) => preguntas.filter((p) => p.pagina <= hastaPagina(progreso));
+  const alcanzaParaSimulacro = (preguntas) => preguntas.length >= EXAMEN.preguntas;
+
+  // El simulacro sale de lo ya leído; si todavía no alcanza para uno, de todo el banco.
+  function paraSimulacro(preguntas, progreso) {
+    const vistas = leidas(preguntas, progreso);
+    return alcanzaParaSimulacro(vistas) ? vistas : preguntas;
+  }
+
+  function tiposDelDia(preguntas, progreso, fecha) {
     const normal = [PASO.estudio, PASO.estudio];
-    if (diaSemana !== DIA_DE_REPASO) return normal;
+    if (fecha.getDay() !== DIA_DE_REPASO) return normal;
     const { total, vistas } = Sesiones.resumen(preguntas, progreso);
-    if (vistas === total) return [PASO.estudio, PASO.simulacro];
+    const primerViernes = fecha.getDate() <= DIAS_DE_LA_PRIMERA_SEMANA;
+    const mideLoLeido = primerViernes && alcanzaParaSimulacro(leidas(preguntas, progreso));
+    if (vistas === total || mideLoLeido) return [PASO.estudio, PASO.simulacro];
     if (Sesiones.falladas(preguntas, progreso).length) return [PASO.estudio, PASO.errores];
     return normal;
   }
@@ -34,7 +45,7 @@ const Rutina = (() => {
     const leer = lectura(progreso, dia);
     // Antes de leer lo de hoy no se sabe cuántas preguntas habrá: no se da nada por hecho.
     const sinPreguntas = !(leer && !leer.hecha) && !Sesiones.estudio(preguntas, progreso, hastaPagina(progreso)).length;
-    const sesiones = tiposDelDia(preguntas, progreso, diaSemana).map((tipo) => {
+    const sesiones = tiposDelDia(preguntas, progreso, new Date(ahora)).map((tipo) => {
       const posicion = hechas.indexOf(tipo);
       if (posicion >= 0) hechas.splice(posicion, 1);
       return { tipo, hecha: posicion >= 0 || (tipo === PASO.estudio && sinPreguntas) };
@@ -43,5 +54,5 @@ const Rutina = (() => {
     return { lectura: leer, sesiones, diaLibre, proximo: proximoDia(diaSemana) };
   }
 
-  return { deHoy, hastaPagina };
+  return { deHoy, hastaPagina, paraSimulacro };
 })();
